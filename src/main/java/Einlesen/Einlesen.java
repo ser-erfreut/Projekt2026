@@ -1,37 +1,55 @@
 package Einlesen;
 
+import Helper.Status;
 import db.DB;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public class Einlesen {
     private String Pfad;
     private String Trennzeichen = "\\|";
+    private String Errortext;
 
-    public Einlesen() throws SQLException {
-        DB db = new DB();
-        ResultSet daten = db.executeQuery("SELECT Pfad, Trennzeichen FROM einlesen");
+    public Einlesen(DB db){
+        try {
+            ResultSet daten = db.executeQuery("SELECT Pfad, Trennzeichen, Errortext FROM einlesen");
 
-        if (daten.first()){
-            this.Pfad = daten.getString("Pfad");
-            this.Trennzeichen = daten.getString("Trennzeichen");
+            if (daten.first()){
+                this.Pfad = daten.getString("Pfad");
+                this.Trennzeichen = daten.getString("Trennzeichen");
+                this.Errortext = daten.getString("Errortext");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
     }
 
-    public Einlesen(String Pfad, String Trennzeichen) throws SQLException {
+    public Einlesen(String Pfad, String Trennzeichen, String Errortext) {
         Pfad = Pfad.replace("\\", "\\\\");
         this.Pfad = Pfad;
         this.Trennzeichen = Trennzeichen;
+        this.Errortext = Errortext;
+    }
 
-        DB db = new DB();
-        ResultSet daten = db.executeQuery("SELECT Pfad, Trennzeichen FROM einlesen");
-        if (!daten.first()){
-            db.executeUpdate("INSERT INTO einlesen (Pfad, Trennzeichen) VALUES ('" + Pfad + "', '" + Trennzeichen + "')");
-        } else {
-            db.executeUpdate("UPDATE einlesen SET Pfad = '" + Pfad + "', Trennzeichen = '" + Trennzeichen + "'");
+    public Status sendToDatabase(DB db, Status status){
+        try {
+            ResultSet daten = db.executeQuery("SELECT Pfad, Trennzeichen, Errortext FROM einlesen");
+            if (!daten.first()){
+                db.executeUpdate("INSERT INTO einlesen (Pfad, Trennzeichen, Errortext) VALUES ('" + Pfad + "', '" + Trennzeichen + "', '" + Errortext + "')");
+            } else {
+                db.executeUpdate("UPDATE einlesen SET Pfad = '" + Pfad
+                        + "', Trennzeichen = '" + Trennzeichen
+                        + "', Errortext = '" + Errortext + "'");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            status.setStatuscode(500);
+            status.addErrorMessage("Fehler beim Speichern der Einlesen-Daten");
         }
-        db.close();
+
+        return status;
     }
 
     public String getPfad() {
@@ -40,5 +58,9 @@ public class Einlesen {
 
     public String getTrennzeichen() {
         return Trennzeichen;
+    }
+
+    public String getErrortext() {
+        return Errortext;
     }
 }

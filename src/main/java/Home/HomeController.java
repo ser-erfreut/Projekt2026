@@ -1,5 +1,6 @@
 package Home;
 
+import Bestellung.BestellungApplication;
 import Einlesen.Einlesen;
 import Einlesen.EinlesenApplication;
 import Einlesen.EinlesenController;
@@ -16,5 +17,13 @@ import java.lang.classfile.Label;
 public class HomeController {
     public void onEinlesenButtonClick(ActionEvent actionEvent) throws IOException {
         new EinlesenApplication().createWindow();
+    }
+
+    public void onBestellungButtonClick(ActionEvent actionEvent) throws IOException {
+        new BestellungApplication().createWindow();
+    }
+
+    public void onBenutzerButtonClick(ActionEvent actionEvent) throws IOException {
+        new User.UserApplication().createWindow();
     }
 }

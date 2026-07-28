@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
@@ -9,10 +10,17 @@
         <items>
           <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="398.0" prefWidth="192.0">
                <children>
-                  <Button layoutX="14.0" layoutY="223.0" mnemonicParsing="false" onAction="#onButtonEinlesen" prefHeight="25.0" prefWidth="149.0" text="Import" />
+                  <Button layoutX="14.0" layoutY="223.0" mnemonicParsing="false" onAction="#onButtonEinlesen" prefHeight="25.0" prefWidth="149.0" text="Import">
+                     <cursor>
+                        <Cursor fx:constant="HAND" />
+                     </cursor></Button>
                   <TextField fx:id="dateipfadField" layoutX="14.0" layoutY="153.0" promptText="Dateipfad" />
                   <TextField fx:id="trennzeichenField" layoutX="14.0" layoutY="187.0" promptText="Trennzeichen" text="|" />
-                  <ProgressBar fx:id="progressBar" layoutX="14.0" layoutY="257.0" prefHeight="18.0" prefWidth="149.0" progress="0.0" />
+                  <ProgressBar fx:id="progressBar" layoutX="14.0" layoutY="367.0" prefHeight="18.0" prefWidth="149.0" progress="0.0" visible="false" />
+                  <Button fx:id="Export" layoutX="14.0" layoutY="256.0" mnemonicParsing="false" onAction="#onButtonExport" prefHeight="25.0" prefWidth="149.0" text="Export">
+                     <cursor>
+                        <Cursor fx:constant="HAND" />
+                     </cursor></Button>
                </children>
             </AnchorPane>
           <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="398.0" prefWidth="582.0">

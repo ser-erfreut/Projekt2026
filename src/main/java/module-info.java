@@ -12,6 +12,8 @@ module com.example.projektschule2026fx {
     requires com.almasb.fxgl.all;
     requires java.desktop;
     requires java.sql;
+    requires annotations;
+    requires org.checkerframework.checker.qual;
 
     opens com.example.projektschule2026fx to javafx.fxml;
     exports com.example.projektschule2026fx;
@@ -19,4 +21,9 @@ module com.example.projektschule2026fx {
     opens Home to javafx.fxml;
     exports Einlesen;
     opens Einlesen to javafx.fxml;
+    exports Bestellung;
+    opens Bestellung to javafx.fxml;
+    exports User;
+    opens User to javafx.fxml;
+
 }

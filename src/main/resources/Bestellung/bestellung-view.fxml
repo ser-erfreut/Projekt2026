@@ -1,14 +1,48 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.*?>
-<?import java.util.*?>
 <?import javafx.scene.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane xmlns="http://javafx.com/javafx"
-            xmlns:fx="http://javafx.com/fxml"
-            fx:controller="CONTROLLER_NAME"
-            prefHeight="400.0" prefWidth="600.0">
+<AnchorPane prefHeight="504.0" prefWidth="703.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="Bestellung.BestellungController">
+   <children>
+      <SplitPane dividerPositions="0.2135678391959799" orientation="VERTICAL" prefHeight="504.0" prefWidth="703.0">
+        <items>
+          <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="96.0" prefWidth="598.0">
+               <children>
+                  <TextField id="Kunde" fx:id="Kunde" layoutX="16.0" layoutY="14.0" prefHeight="25.0" prefWidth="116.0" promptText="Kunde" />
+                  <TextField id="PLZ" fx:id="plz" layoutX="150.0" layoutY="14.0" prefHeight="25.0" prefWidth="80.0" promptText="PLZ" />
+                  <TextField fx:id="Woche" layoutX="378.0" layoutY="14.0" prefHeight="25.0" prefWidth="69.0" promptText="Woche" />
+                  <DatePicker fx:id="DatumVon" layoutX="249.0" layoutY="14.0" prefHeight="25.0" prefWidth="116.0" promptText="Datum von" />
+                  <ChoiceBox fx:id="Wochentag" layoutX="476.0" layoutY="14.0" prefHeight="25.0" prefWidth="108.0" />
+                  <ChoiceBox fx:id="Monat" layoutX="16.0" layoutY="54.0" prefHeight="25.0" prefWidth="116.0" />
+                  <TextField fx:id="Jahr" layoutX="150.0" layoutY="54.0" prefHeight="25.0" prefWidth="80.0" promptText="Jahr" />
+                  <Button fx:id="filtern" layoutX="611.0" layoutY="27.0" mnemonicParsing="false" onAction="#onButtonFiltern" prefHeight="50.0" prefWidth="63.0" text="Filtern">
+                     <cursor>
+                        <Cursor fx:constant="HAND" />
+                     </cursor></Button>
+                  <DatePicker fx:id="DatumBis" layoutX="249.0" layoutY="54.0" prefHeight="25.0" prefWidth="116.0" promptText="Datum bis" />
+               </children>
+            </AnchorPane>
+          <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="399.0" prefWidth="598.0">
+               <children>
+                  <TableView fx:id="tableView" layoutY="-3.0" prefHeight="345.0" prefWidth="701.0">
+                    <columns>
+                      <TableColumn fx:id="colId" editable="false" prefWidth="75.0" text="Id" />
+                        <TableColumn fx:id="colKundennummer" editable="false" prefWidth="101.0" text="Kundennummer" />
+                      <TableColumn fx:id="colStrasse" editable="false" prefWidth="90.0" text="Strasse" />
+                        <TableColumn fx:id="colHausnummer" editable="false" prefWidth="77.0" text="Hausnummer" />
+                        <TableColumn fx:id="colPlz" editable="false" prefWidth="102.0" text="PLZ" />
+                        <TableColumn fx:id="colOrt" editable="false" prefWidth="94.0" text="Ort" />
+                        <TableColumn fx:id="colDatum" editable="false" prefWidth="74.0" text="Datum" />
+                        <TableColumn fx:id="colBetrag" editable="false" prefWidth="87.0" text="Betrag" />
 
+                    </columns>
+                  </TableView>
+                  <TextField fx:id="Bestellsumme" editable="false" layoutX="14.0" layoutY="353.0" promptText="Bestellsumme" />
+               </children>
+            </AnchorPane>
+        </items>
+      </SplitPane>
+   </children>
 </AnchorPane>

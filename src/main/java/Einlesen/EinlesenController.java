@@ -1,13 +1,16 @@
 package Einlesen;
 import Adresse.Adresse;
 import Bestellung.Bestellung;
+import Helper.Datum;
+import Helper.Status;
 import User.User;
 import db.DB;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import org.jetbrains.annotations.NotNull;
 
-import javax.swing.*;
 import java.net.URL;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,56 +19,52 @@ import java.util.Optional;
 import java.util.ResourceBundle;
 
 public class EinlesenController implements javafx.fxml.Initializable {
-    @FXML
-    private TextField dateipfadField;
-
-    @FXML
-    private TextField trennzeichenField;
-
-    @FXML
-    private TextArea textArea;
-
-    @FXML
-    private ProgressBar progressBar;
+    @FXML private TextField dateipfadField;
+    @FXML private TextField trennzeichenField;
+    @FXML private TextArea textArea;
+    @FXML private ProgressBar progressBar;
 
     public void initialize(URL url, ResourceBundle resourceBundle) {
-        try {
-            loadDataFromDatabase();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
+        loadDataFromDatabase();
+        progressBar.setVisible(false);
     }
 
-    private void loadDataFromDatabase() throws SQLException {
+    private void loadDataFromDatabase() {
         try {
-            Einlesen einlesen = new Einlesen();
+            DB db = new DB();
+            Einlesen einlesen = new Einlesen(db);
             if (!einlesen.getTrennzeichen().isEmpty()){
                 trennzeichenField.setText(einlesen.getTrennzeichen());
             }
             if (!einlesen.getPfad().isEmpty()){
                 dateipfadField.setText(einlesen.getPfad());
             }
+
+            if (!einlesen.getErrortext().isEmpty()){
+                textArea.setText(einlesen.getErrortext());
+            }
         } catch (SQLException e) {
-            throw e;
+            Alert warning = new Alert(Alert.AlertType.WARNING);
+            warning.setTitle("Warnung");
+            warning.setHeaderText("Fehler beim Laden der Daten");
+            warning.setContentText("Es konnte nicht auf die Datenbank zugegriffen werden. Bitte überprüfen Sie Ihre Verbindung.");
+            warning.showAndWait();
+            e.printStackTrace();
         }
     }
 
 
     public void onButtonEinlesen(ActionEvent actionEvent) throws SQLException {
-        ArrayList<String> errors = new ArrayList<>();
+        Status status = new Status();
+        String dateipfad = dateipfadField.getText();
+        String trennzeichen = trennzeichenField.getText();
+        EinlesenHelper.validateInput(status, dateipfad, trennzeichen);
 
-        if (dateipfadField.getText().isEmpty()) {
-            errors.add("Bitte geben Sie einen Dateipfad ein.");
-        }
-        if (trennzeichenField.getText().isEmpty()) {
-            errors.add("Bitte geben Sie ein Trennzeichen ein.");
-        }
-
-        if (!errors.isEmpty()) {
+        if (status.getStatuscode() == 400) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Fehler");
             alert.setHeaderText("Ungültige Eingabe");
-            alert.setContentText(String.join("\n", errors));
+            alert.setContentText(String.join("\n", status.getErrorMessages()));
             alert.showAndWait();
             return;
         }
@@ -74,43 +73,76 @@ public class EinlesenController implements javafx.fxml.Initializable {
         alert.setTitle("Bestätigung erforderlich");
         alert.setHeaderText("Möchten Sie diese Aktion wirklich ausführen?");
         alert.setContentText("Wählen Sie Ja oder Nein.");
-
         alert.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
-
         Optional<ButtonType> result = alert.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.NO) {
             return;
         }
 
-        String dateipfad = dateipfadField.getText();
+        clearFields();
+        progressBar.setVisible(true);
+        trennzeichen = trennzeichen.replace("|", "\\|");
 
-        CSV Daten = new CSV(dateipfad);
-        String[] daten = Daten.readLinesFromFlatfile();
+        Task<Void> task = getImport(trennzeichen, dateipfad);
+        progressBar.progressProperty().bind(task.progressProperty());
+        task.setOnSucceeded(e -> {
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Import abgeschlossen");
+            info.setHeaderText(null);
+            info.setContentText("Der Importvorgang wurde abgeschlossen.");
+            info.showAndWait();
+            progressBar.setVisible(false);
+        });
 
-        String trennzeichen = trennzeichenField.getText();
-        int total = daten.length;
-        int i = 0;
-        for (String line : daten) {
-            i++;
-            double progress = (double) (i + 1) / total;
-            progressBar.setProgress(progress);
-            String[] fields = line.split("\\|");
+        task.setOnFailed(e -> {
+            Throwable ex = task.getException();
+            ex.printStackTrace();
+            textArea.appendText(ex + "\n");
 
-            try {
-                User benutzer = new User(fields[0], fields[1], fields[2], fields[3], fields[4]);
-                Adresse adresse = new Adresse(benutzer, fields[5], fields[6], fields[7], fields[8]);
-                Bestellung bestellung = new Bestellung(adresse, fields[9], Double.parseDouble(fields[10]));
-                textArea.appendText("Daten importiert: " + line + "\n");
-            } catch (SQLException e) {
-                textArea.appendText("Fehler beim Verarbeiten der Zeile: " + line + " - " + e.getMessage() + "\n");
+            Alert fehler = new Alert(Alert.AlertType.ERROR);
+            fehler.setTitle("Fehler");
+            fehler.setHeaderText("Fehler beim Import");
+            fehler.setContentText("Es ist ein Fehler beim Import aufgetreten: " + ex.getMessage());
+            fehler.showAndWait();
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    @NotNull
+    private Task<Void> getImport(String trennzeichen, String dateipfad) {
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                CSV daten = new CSV(dateipfad, trennzeichen);
+                String[] lines = daten.readLinesFromFlatfile();
+
+                if (lines == null) {
+                    throw new IllegalStateException("Datei konnte nicht gelesen werden.");
+                }
+
+                DB db = new DB();
+                try {
+                    int total = lines.length;
+
+                    for (int i = 0; i < total; i++) {
+                        if (isCancelled()) break;
+                        EinlesenHelper.verarbeiteZeile(db, lines[i], trennzeichen, textArea);
+                        updateProgress(i + 1, total);
+                    }
+                } finally {
+                    db.close();
+                }
+                return null;
             }
-        }
+        };
+        return task;
+    }
 
-        Alert info = new Alert(Alert.AlertType.INFORMATION);
-        info.setTitle("Import abgeschlossen");
-        info.setHeaderText(null);
-        info.setContentText("Der Importvorgang wurde abgeschlossen.");
-        info.showAndWait();
+    public void clearFields() {
+        textArea.clear();
     }
 
     public TextField getDateipfadField() {
@@ -119,5 +151,102 @@ public class EinlesenController implements javafx.fxml.Initializable {
 
     public TextField getTrennzeichenField() {
         return trennzeichenField;
+    }
+
+    public TextArea getErrortextField() {
+        return textArea;
+    }
+
+    public void onButtonExport(ActionEvent actionEvent) {
+        Status status = new Status();
+        String dateipfad = dateipfadField.getText();
+        String trennzeichen = trennzeichenField.getText();
+        EinlesenHelper.validateInput(status, dateipfad, trennzeichen);
+
+        if (status.getStatuscode() == 400) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Fehler");
+            alert.setHeaderText("Ungültige Eingabe");
+            alert.setContentText(String.join("\n", status.getErrorMessages()));
+            alert.showAndWait();
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Bestätigung erforderlich");
+        alert.setHeaderText("Möchten Sie diese Aktion wirklich ausführen?");
+        alert.setContentText("Wählen Sie Ja oder Nein.");
+        alert.getButtonTypes().setAll(ButtonType.YES, ButtonType.NO);
+        Optional<ButtonType> result = alert.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.NO) {
+            return;
+        }
+
+        clearFields();
+        progressBar.setVisible(true);
+
+        Task<Void> task = getExport(dateipfad, trennzeichen);
+        progressBar.progressProperty().bind(task.progressProperty());
+        task.setOnSucceeded(e -> {
+            Alert info = new Alert(Alert.AlertType.INFORMATION);
+            info.setTitle("Export abgeschlossen");
+            info.setHeaderText(null);
+            info.setContentText("Der Exportvorgang wurde abgeschlossen.");
+            info.showAndWait();
+            progressBar.setVisible(false);
+        });
+
+        task.setOnFailed(e -> {
+            Throwable ex = task.getException();
+            ex.printStackTrace();
+            textArea.appendText(ex + "\n");
+
+            Alert fehler = new Alert(Alert.AlertType.ERROR);
+            fehler.setTitle("Fehler");
+            fehler.setHeaderText("Fehler beim Export");
+            fehler.setContentText("Es ist ein Fehler beim Export aufgetreten: " + ex.getMessage());
+            fehler.showAndWait();
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    public Task<Void> getExport(String dateipfad, String trennzeichen){
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() {
+                try {
+                    updateProgress(0, 3);
+                    String Timestamp = String.valueOf(System.currentTimeMillis());
+                    DB db = new DB();
+                    ResultSet user = User.getAllUser(db);
+                    String dateinameUser = dateipfad + Timestamp + "_user.csv";
+                    CSV userData = new CSV(dateinameUser,trennzeichen);
+                    userData.writeLinesToFlatfile(user);
+                    updateProgress(1, 3);
+
+                    String dateinameAdressen = dateipfad + Timestamp + "_adressen.csv";
+                    CSV adressData = new CSV(dateinameAdressen,trennzeichen);
+                    ResultSet adressen = Adresse.getAllAdressen(db);
+                    adressData.writeLinesToFlatfile(adressen);
+                    updateProgress(2, 3);
+
+                    String dateinameBestellungen = dateipfad + Timestamp + "_bestellungen.csv";
+                    CSV bestellData = new CSV(dateinameBestellungen,trennzeichen);
+                    ResultSet bestellungen = Bestellung.getAllBestellungen(db);
+                    bestellData.writeLinesToFlatfile(bestellungen);
+                    updateProgress(3, 3);
+
+                    db.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+
+                return null;
+            }
+        };
+        return task;
     }
 }
