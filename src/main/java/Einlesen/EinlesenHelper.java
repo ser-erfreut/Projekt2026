@@ -25,11 +25,11 @@ public class EinlesenHelper {
         return status;
     }
 
-    public static void verarbeiteZeile(DB db, String line, String trennzeichen, TextArea textArea){
+    public static void verarbeiteZeile(DB db, String line, String trennzeichen, StringBuilder textArea){
         Status status = new Status();
         String[] fields = line.split(trennzeichen);
         if (fields.length < 11) {
-            textArea.appendText("Ungültige Zeile: " + line + "\n");
+            textArea.append("Ungültige Zeile: " + line + "\n");
             return;
         }
 
@@ -46,10 +46,10 @@ public class EinlesenHelper {
             Datum.pruefeDatum(status, benutzer.getGeburtsdatum());
             if (status.getStatuscode() == 400) {
                 for (String errorMessage : status.getErrorMessages()) {
-                    textArea.appendText(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname());
+                    textArea.append(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname());
                 }
 
-                textArea.appendText("Setze Datum auf 0000-00-00 \n");
+                textArea.append("Setze Datum auf 0000-00-00 \n");
                 benutzer.setGeburtsdatum("0000-00-00");
                 status.clear();
             }
@@ -57,10 +57,10 @@ public class EinlesenHelper {
             Datum.pruefeDatum(status, benutzer.getDatumSeit());
             if (status.getStatuscode() == 400) {
                 for (String errorMessage : status.getErrorMessages()) {
-                    textArea.appendText(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname());
+                    textArea.append(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname());
                 }
 
-                textArea.appendText("Setze Datum auf 0000-00-00 \n");
+                textArea.append("Setze Datum auf 0000-00-00 \n");
                 benutzer.setDatumSeit("0000-00-00");
                 status.clear();
             }
@@ -70,14 +70,14 @@ public class EinlesenHelper {
                 // Wenn Benutzer bereits exestiert, dann nur die Adresse und Bestellung hinzufügen
                 benutzer = new User(db, Email);
                 if (benutzer.getId() < 1) {
-                    textArea.appendText("Benutzer wurde nicht gefunden: " + Email + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
+                    textArea.append("Benutzer wurde nicht gefunden: " + Email + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
                     return;
                 }
             } else {
                 benutzer.validiereEmail(db, status);
                 if (status.getStatuscode() == 400) {
                     for (String errorMessage : status.getErrorMessages()) {
-                        textArea.appendText(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
+                        textArea.append(errorMessage + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
                     }
                     return;
                 }
@@ -85,7 +85,7 @@ public class EinlesenHelper {
                 benutzer.sendToDatabase(db, status);
                 if (status.getStatuscode() == 400) {
                     for (String errorMessage : status.getErrorMessages()) {
-                        textArea.appendText(errorMessage + "\n");
+                        textArea.append(errorMessage + "\n");
                     }
                     return;
                 }
@@ -105,7 +105,7 @@ public class EinlesenHelper {
                 adresse.sendToDatabase(db, status);
                 if (status.getStatuscode() == 400) {
                     for (String errorMessage : status.getErrorMessages()) {
-                        textArea.appendText(errorMessage + "\n");
+                        textArea.append(errorMessage + "\n");
                     }
                     return;
                 }
@@ -117,7 +117,7 @@ public class EinlesenHelper {
             Datum.pruefeDatum(status, datum);
             if (status.getStatuscode() == 400) {
                 for (String errorMessage : status.getErrorMessages()) {
-                    textArea.appendText("Bestellung: " + errorMessage + " " + datum + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
+                    textArea.append("Bestellung: " + errorMessage + " " + datum + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
                 }
                 return;
             }
@@ -126,11 +126,11 @@ public class EinlesenHelper {
             bestellung.sendToDatabase(db, status);
             if (status.getStatuscode() == 400) {
                 for (String errorMessage : status.getErrorMessages()) {
-                    textArea.appendText("Bestellung: " + errorMessage + " " + datum + " " + benutzer.getId() + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
+                    textArea.append("Bestellung: " + errorMessage + " " + datum + " " + benutzer.getId() + " " + benutzer.getVorname() + " " + benutzer.getNachname() + "\n");
                 }
             }
         } catch (SQLException e) {
-            textArea.appendText("Fehler beim Verarbeiten der Zeile: " + line + " - " + e.getMessage() + "\n");
+            textArea.append("Fehler beim Verarbeiten der Zeile: " + line + " - " + e.getMessage() + "\n");
         }
     }
 }

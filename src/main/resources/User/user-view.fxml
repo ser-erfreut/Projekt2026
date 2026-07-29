@@ -19,6 +19,7 @@
                   </Button>
                   <TextField fx:id="inputField" layoutX="177.0" layoutY="31.0" prefHeight="25.0" prefWidth="326.0" promptText="Wert" />
                   <DatePicker fx:id="DatumAb" layoutX="177.0" layoutY="31.0" prefHeight="25.0" prefWidth="132.0" promptText="Datum ab" />
+                  <ProgressBar fx:id="progressBar" layoutX="14.0" layoutY="64.0" prefHeight="18.0" prefWidth="571.0" progress="0.0" />
                </children>
             </AnchorPane>
           <AnchorPane minHeight="0.0" minWidth="0.0" prefHeight="229.0" prefWidth="598.0">

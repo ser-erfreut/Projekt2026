@@ -83,7 +83,7 @@ public class EinlesenController implements javafx.fxml.Initializable {
         progressBar.setVisible(true);
         trennzeichen = trennzeichen.replace("|", "\\|");
 
-        Task<Void> task = getImport(trennzeichen, dateipfad);
+        Task<String> task = getImport(trennzeichen, dateipfad);
         progressBar.progressProperty().bind(task.progressProperty());
         task.setOnSucceeded(e -> {
             Alert info = new Alert(Alert.AlertType.INFORMATION);
@@ -92,6 +92,8 @@ public class EinlesenController implements javafx.fxml.Initializable {
             info.setContentText("Der Importvorgang wurde abgeschlossen.");
             info.showAndWait();
             progressBar.setVisible(false);
+
+            textArea.setText(task.getValue());
         });
 
         task.setOnFailed(e -> {
@@ -112,10 +114,10 @@ public class EinlesenController implements javafx.fxml.Initializable {
     }
 
     @NotNull
-    private Task<Void> getImport(String trennzeichen, String dateipfad) {
-        Task<Void> task = new Task<>() {
+    private Task<String> getImport(String trennzeichen, String dateipfad) {
+        Task<String> task = new Task<>() {
             @Override
-            protected Void call() throws Exception {
+            protected String call() {
                 CSV daten = new CSV(dateipfad, trennzeichen);
                 String[] lines = daten.readLinesFromFlatfile();
 
@@ -123,19 +125,23 @@ public class EinlesenController implements javafx.fxml.Initializable {
                     throw new IllegalStateException("Datei konnte nicht gelesen werden.");
                 }
 
-                DB db = new DB();
+                StringBuilder TmptextArea;
                 try {
+                    DB db = new DB();
                     int total = lines.length;
+                    TmptextArea = new StringBuilder();
 
                     for (int i = 0; i < total; i++) {
                         if (isCancelled()) break;
-                        EinlesenHelper.verarbeiteZeile(db, lines[i], trennzeichen, textArea);
+                        EinlesenHelper.verarbeiteZeile(db, lines[i], trennzeichen, TmptextArea);
                         updateProgress(i + 1, total);
                     }
-                } finally {
                     db.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
                 }
-                return null;
+
+                return TmptextArea.toString();
             }
         };
         return task;

@@ -122,17 +122,7 @@ public class User {
     }
 
     public void standardtisiereEmail(){
-        // für Dublettenprüfung
         Email = Email.toLowerCase();
-
-        // umlaute sind in E-Mail-Adressen schwierig
-        Email.replace("ä", "ae");
-        Email.replace("ö", "oe");
-        Email.replace("ü", "ue");
-        Email.replace("ß", "ss");
-        Email.replace("Ä", "Ae");
-        Email.replace("Ö", "Oe");
-        Email.replace("Ü", "Ue");
     }
 
     public Status pruefeDublikat(DB db, Status status){

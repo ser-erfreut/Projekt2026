@@ -1,23 +1,31 @@
 package User;
 
+import Adresse.Adresse;
+import Bestellung.Bestellung;
+import Einlesen.CSV;
 import db.DB;
+import javafx.concurrent.Task;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 
 import java.sql.ResultSet;
+import java.sql.SQLException;
 
 public class UserController {
     @FXML ChoiceBox<String> Auswahl;
     @FXML TextField inputField;
     @FXML TextArea Ergebnis;
     @FXML DatePicker DatumAb;
+    @FXML ProgressBar progressBar;
 
     @FXML
     public void initialize()  {
         Auswahl.getItems().addAll("Kunden mit meisten Umsatz", "Kundenumsatz nach Eintritt", "Custom Query");
         inputField.setVisible(false);
         DatumAb.setVisible(false);
+
+        progressBar.setVisible(false);
 
         Auswahl.getSelectionModel().selectedItemProperty().addListener((obs, alt, neu) -> {
             inputField.clear();
@@ -47,42 +55,9 @@ public class UserController {
             return;
         }
 
-        String sqlQuery = "";
-        String wert = "";
-        switch(Auswahl.getValue()) {
-            case "Kunden mit meisten Umsatz":
-                sqlQuery = "SELECT u.Id, u.Vorname, u.Nachname, SUM(b.Betrag) AS Gesamtumsatz " +
-                        "FROM user u " +
-                        "JOIN Adressen A ON u.id = a.userId " +
-                        "JOIN Bestellungen b ON a.id = b.adressId " +
-                        "GROUP BY u.Id " +
-                        "ORDER BY Gesamtumsatz DESC;";
-                break;
-            case "Kundenumsatz nach Eintritt":
-                wert = DatumAb.getValue() != null ? DatumAb.getValue().toString() : "";
-                if (wert.isEmpty()) {
-                    Alert error = new Alert(Alert.AlertType.ERROR);
-                    error.setTitle("Fehler");
-                    error.setHeaderText("Ungültiges Datum");
-                    error.setContentText("Bitte wählen Sie ein gültiges Datum aus.");
-                    error.showAndWait();
-                    return;
-                }
-
-                sqlQuery = "SELECT u.Id, u.Vorname, u.Nachname, SUM(b.Betrag) AS Gesamtumsatz " +
-                        "FROM user u " +
-                        "JOIN Adressen A ON u.id = a.userId " +
-                        "JOIN Bestellungen b ON a.id = b.adressId " +
-                        "WHERE u.DatumSeit >= '" + wert + "' " +
-                        "GROUP BY u.Id " +
-                        "ORDER BY Gesamtumsatz DESC;";
-                break;
-            case "Custom Query":
-                wert = inputField.getText();
-                sqlQuery = wert;
-                break;
-        }
-
+        String auswahl = Auswahl.getValue();
+        String datumAb = DatumAb.getValue() != null ? DatumAb.getValue().toString() : null;
+        String sqlQuery = UserHelper.createSqlQuery(auswahl, datumAb, inputField.getText());
         if (sqlQuery.isEmpty()) {
             Alert error = new Alert(Alert.AlertType.ERROR);
             error.setTitle("Fehler");
@@ -92,26 +67,49 @@ public class UserController {
             return;
         }
 
-        try {
-            DB db = new DB();
-            ResultSet rs = db.executeQuery(sqlQuery);
-            db.close();
+        progressBar.setVisible(true);
 
-            StringBuilder resultText = new StringBuilder();
-            int columnCount = rs.getMetaData().getColumnCount();
-            while (rs.next()) {
-                for (int i = 1; i <= columnCount; i++) {
-                    resultText.append(rs.getString(i)).append("\t");
+
+        Task<String> task = executeQuery(sqlQuery);
+        progressBar.progressProperty().bind(task.progressProperty());
+        task.setOnSucceeded(e -> {
+            progressBar.setVisible(false);
+            Ergebnis.setText(task.getValue().toString());
+        });
+
+        new Thread(task).start();
+    }
+
+    public Task<String> executeQuery(String sqlQuery){
+        Task<String> task = new Task<>() {
+            @Override
+            protected String call() {
+                try {
+                    updateProgress(0, 1);
+                    DB db = new DB();
+                    ResultSet rs = db.executeQuery(sqlQuery);
+                    db.close();
+                    updateProgress(1, 1);
+
+                    StringBuilder resultText = new StringBuilder();
+                    int columnCount = rs.getMetaData().getColumnCount();
+                    int max = rs.last() ? rs.getRow() : 0;
+                    rs.first();
+                    updateProgress(0, max);
+                    while (rs.next()) {
+                        updateProgress(rs.getRow(), max);
+                        for (int i = 1; i <= columnCount; i++) {
+                            resultText.append(rs.getString(i)).append("\t");
+                        }
+                        resultText.append("\n");
+                    }
+
+                    return resultText.toString();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
                 }
-                resultText.append("\n");
             }
-            Ergebnis.setText(resultText.toString());
-        } catch (Exception e) {
-            Alert error = new Alert(Alert.AlertType.ERROR);
-            error.setTitle("Fehler");
-            error.setHeaderText("Datenbankfehler");
-            error.setContentText("Beim Zugriff auf die Datenbank ist ein Fehler aufgetreten.");
-            error.showAndWait();
-        }
+        };
+        return task;
     }
 }
